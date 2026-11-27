@@ -219,17 +219,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const TRANSIENT=new Set(['InvalidStateError','NotReadableError']);
 /* lê o arquivo; se outro programa (OneDrive, antivírus) mexeu nele no meio da leitura, tenta de novo */
 async function readHandle(h){
-  let last;for(let i=0;i<5;i++){try{const f=await h.getFile();return await f.arrayBuffer()}catch(e){last=e;if(!TRANSIENT.has(e.name))throw e;await sleep(250*(i+1))}}
+  let last;for(let i=0;i<6;i++){try{const f=await h.getFile();return await f.arrayBuffer()}catch(e){last=e;if(!TRANSIENT.has(e.name))throw e;await sleep(400*(i+1))}}
   throw last;
 }
 async function writeHandle(h,data){
-  let last;for(let i=0;i<4;i++){try{const w=await h.createWritable();await w.write(data);await w.close();return}catch(e){last=e;if(!TRANSIENT.has(e.name)&&e.name!=='NoModificationAllowedError')throw e;await sleep(400*(i+1))}}
+  let last;for(let i=0;i<6;i++){let w;try{w=await h.createWritable();await w.write(data);await w.close();return}catch(e){last=e;try{if(w)await w.abort()}catch(_){}if(!TRANSIENT.has(e.name)&&e.name!=='NoModificationAllowedError')throw e;await sleep(500*(i+1))}}
   throw last;
 }
-function writeErr(e){
+function writeErr(e){const tag=' [código: '+(e.step||'?')+'/'+e.name+']';return writeErr0(e)+tag}
+function writeErr0(e){
   if(e.name==='NoModificationAllowedError')return 'A planilha está aberta em outro programa (Excel?). Feche e toque em "Salvar na planilha".';
   if(e.name==='NotFoundError')return 'Não achei mais o arquivo. Toque em "Abrir planilha" e escolha ele de novo.';
-  if(TRANSIENT.has(e.name))return 'Outro programa (OneDrive ou antivírus) estava mexendo na planilha. Toque em "Salvar na planilha" de novo.';
+  if(TRANSIENT.has(e.name))return 'O Windows não deixou gravar na planilha (OneDrive, antivírus ou Excel segurando o arquivo). Use "Baixar planilha atualizada" ou mova a planilha para uma pasta fora do OneDrive.';
   return 'Não consegui gravar na planilha ('+e.message+'). Toque em "Salvar na planilha" para tentar de novo.';
 }
 async function writeBack(){
@@ -237,9 +238,9 @@ async function writeBack(){
   try{
     if(handle){
       if((await handle.queryPermission({mode:'readwrite'}))!=='granted'&&(await handle.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('sem permissão para editar o arquivo');
-      let buf;try{buf=await readHandle(handle)}catch(e){if(!TRANSIENT.has(e.name)||!bytes)throw e;buf=bytes}
+      let buf;try{buf=await readHandle(handle)}catch(e){if(!TRANSIENT.has(e.name)||!bytes){e.step='ler';throw e}buf=bytes}
       const r=withAddresses(buf);
-      if(r){await writeHandle(handle,r.out);bytes=r.out;idbSet('bytes',r.out)}
+      if(r){try{await writeHandle(handle,r.out)}catch(e){e.step='gravar';bytes=r.out;idbSet('bytes',r.out);throw e}bytes=r.out;idbSet('bytes',r.out)}
       S.pend=false;save();renderFile();if(r)toast('Endereço salvo na planilha '+S.file);
     }else{S.pend=true;save();renderFile()}
   }catch(e){S.pend=true;save();renderFile();toast(writeErr(e),1)}
@@ -315,7 +316,7 @@ function renderFile(){
   if(handle&&!S.pend){fb.innerHTML=`<div class="filebar"><span>Planilha <b>${esc(S.file)}</b> · os endereços são gravados nela automaticamente</span></div>`;return}
   if(!S.pend){fb.innerHTML=`<div class="filebar"><span>Planilha <b>${esc(S.file)}</b>${nEnd?' · endereços já estão no arquivo':''}</span>${CAN_FS?'<button class="btn ghost" data-f="reconnect">Gravar direto no arquivo</button>':''}</div>`;return}
   fb.innerHTML=`<div class="filebar warn"><span>Há endereços que <b>ainda não estão</b> na planilha ${esc(S.file)}</span>
-    ${handle?'<button class="btn pri" data-f="write">Salvar na planilha</button>':CAN_FS?'<button class="btn pri" data-f="reconnect">Salvar na planilha</button>':'<button class="btn pri" data-f="share">Salvar / enviar planilha</button>'}</div>`;
+    ${handle?'<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-f="write">Salvar na planilha</button><button class="btn ghost" data-f="share">Baixar planilha atualizada</button></span>':CAN_FS?'<button class="btn pri" data-f="reconnect">Salvar na planilha</button>':'<button class="btn pri" data-f="share">Salvar / enviar planilha</button>'}</div>`;
 }
 function render(){
   const R=S.rows,feitos=R.filter(r=>S.cobrado[r.c]).length,comEnd=R.filter(r=>addr(r.c)).length;
