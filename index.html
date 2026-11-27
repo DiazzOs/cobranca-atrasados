@@ -215,17 +215,34 @@ function withAddresses(buf){
   t.ws['!ref']=XLSX.utils.encode_range(rng);
   return {out:XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true}),n};
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TRANSIENT=new Set(['InvalidStateError','NotReadableError']);
+/* lê o arquivo; se outro programa (OneDrive, antivírus) mexeu nele no meio da leitura, tenta de novo */
+async function readHandle(h){
+  let last;for(let i=0;i<5;i++){try{const f=await h.getFile();return await f.arrayBuffer()}catch(e){last=e;if(!TRANSIENT.has(e.name))throw e;await sleep(250*(i+1))}}
+  throw last;
+}
+async function writeHandle(h,data){
+  let last;for(let i=0;i<4;i++){try{const w=await h.createWritable();await w.write(data);await w.close();return}catch(e){last=e;if(!TRANSIENT.has(e.name)&&e.name!=='NoModificationAllowedError')throw e;await sleep(400*(i+1))}}
+  throw last;
+}
+function writeErr(e){
+  if(e.name==='NoModificationAllowedError')return 'A planilha está aberta em outro programa (Excel?). Feche e toque em "Salvar na planilha".';
+  if(e.name==='NotFoundError')return 'Não achei mais o arquivo. Toque em "Abrir planilha" e escolha ele de novo.';
+  if(TRANSIENT.has(e.name))return 'Outro programa (OneDrive ou antivírus) estava mexendo na planilha. Toque em "Salvar na planilha" de novo.';
+  return 'Não consegui gravar na planilha ('+e.message+'). Toque em "Salvar na planilha" para tentar de novo.';
+}
 async function writeBack(){
   if(busy){again=true;return}busy=true;
   try{
     if(handle){
       if((await handle.queryPermission({mode:'readwrite'}))!=='granted'&&(await handle.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('sem permissão para editar o arquivo');
-      const buf=await (await handle.getFile()).arrayBuffer();
+      let buf;try{buf=await readHandle(handle)}catch(e){if(!TRANSIENT.has(e.name)||!bytes)throw e;buf=bytes}
       const r=withAddresses(buf);
-      if(r){const w=await handle.createWritable();await w.write(r.out);await w.close();bytes=r.out;idbSet('bytes',r.out)}
+      if(r){await writeHandle(handle,r.out);bytes=r.out;idbSet('bytes',r.out)}
       S.pend=false;save();renderFile();if(r)toast('Endereço salvo na planilha '+S.file);
     }else{S.pend=true;save();renderFile()}
-  }catch(e){S.pend=true;save();renderFile();toast('Não consegui gravar na planilha ('+e.message+'). Se ela estiver aberta no Excel, feche e toque em "Salvar na planilha".',1)}
+  }catch(e){S.pend=true;save();renderFile();toast(writeErr(e),1)}
   finally{busy=false;if(again){again=false;writeBack()}}
 }
 async function shareOrDownload(){
@@ -259,7 +276,7 @@ async function openFS(){
   try{
     const [h]=await showOpenFilePicker({types:[{description:'Planilha Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}],multiple:false});
     const perm=await h.requestPermission({mode:'readwrite'});
-    const f=await h.getFile();const buf=await f.arrayBuffer();
+    const f=await h.getFile();const buf=await readHandle(h);
     handle=perm==='granted'?h:null;bytes=buf;idbSet('handle',h);idbSet('bytes',buf);
     const k=applyImport(parse(XLSX.read(buf,{type:'array'}),f.name),f.name);
     if(!handle)toast('Sem permissão de edição: os endereços não serão gravados no arquivo.',1);
@@ -273,7 +290,7 @@ async function importFile(f){
 }
 async function reconnect(){
   const h=await idbGet('handle');if(!h){openFS();return}
-  try{if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;bytes=await (await h.getFile()).arrayBuffer();renderFile();if(S.pend)writeBack()}}catch(e){toast('Não achei o arquivo. Abra a planilha de novo.',1)}
+  try{if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;bytes=await readHandle(h);renderFile();if(S.pend)writeBack()}}catch(e){toast('Não achei o arquivo. Abra a planilha de novo.',1)}
 }
 
 /* ---------- regras ---------- */
@@ -381,7 +398,7 @@ addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.rem
 addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('drop');
   const it=e.dataTransfer.items&&e.dataTransfer.items[0];
   if(CAN_FS&&it&&it.getAsFileSystemHandle){const h=await it.getAsFileSystemHandle();if(h&&h.kind==='file'){
-    try{const perm=await h.requestPermission({mode:'readwrite'});const f=await h.getFile();const buf=await f.arrayBuffer();handle=perm==='granted'?h:null;bytes=buf;idbSet('handle',h);idbSet('bytes',buf);
+    try{const perm=await h.requestPermission({mode:'readwrite'});const f=await h.getFile();const buf=await readHandle(h);handle=perm==='granted'?h:null;bytes=buf;idbSet('handle',h);idbSet('bytes',buf);
       if(applyImport(parse(XLSX.read(buf,{type:'array'}),f.name),f.name)&&handle)writeBack()}catch(er){toast('Erro ao abrir: '+er.message,1)}return}}
   importFile(e.dataTransfer.files[0])});
 $('tplBtn').addEventListener('click',()=>{$('tplTxt').value=S.tpl||TPL;$('tplDlg').showModal()});
