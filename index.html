@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070908">
+<title>Atrasados</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de rua, direta, legível no sol e à noite
+   IDEA: a ficha do cobrador — uma ficha por contrato, com o endereço escrito à mão nela
+   PICTURE: a própria lista de fichas sob um cabeçalho com os números do dia
+   COLOUR and TYPE: preto #070908 com verde #22c55e (pedido do usuário); Inter Tight + Inter
+   LAYOUT: cabeçalho, faixa do arquivo, barra de busca fixa, fichas em 1 coluna (2 no PC) */
+:root{color-scheme:dark;--bg:#070908;--card:#101412;--card2:#151b18;--ink:#e9f2ec;--mute:#8fa39a;--line:#1f2a24;
+--green:#22c55e;--green2:#16a34a;--gdim:#0f2a1a;--chip:#18201c;--red:#ef4444;--amber:#f59e0b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,.big,.stat b{font-family:"Inter Tight",Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:18px 0 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b120e,var(--bg))}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0}h1 span{color:var(--green)}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.pri{background:var(--green);color:#03130a}.ghost{background:transparent;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(19px,4vw,28px);line-height:1.1;white-space:nowrap;color:var(--green)}
+.stat span{font-size:13px;color:var(--mute)}
+.bar{height:5px;background:var(--chip);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.filebar{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--gdim);border:1px solid #1d4d30;border-radius:12px;padding:8px 12px;font-size:14px}
+.filebar.warn{background:#2a1f08;border-color:#5c4410}
+.filebar button{min-height:38px;font-size:14px}
+.tools{position:sticky;top:0;z-index:5;background:rgba(7,9,8,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 0}
+.search{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.tabs button{flex:none;background:var(--chip);min-height:40px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--green);color:#03130a}
+.tabs em{font-style:normal;opacity:.7;margin-left:2px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.row2 select{flex:1 1 140px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-size:14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:12px;padding:14px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.done{opacity:.55}
+.h{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.h h2{font-size:18px;line-height:1.25;margin:0}
+.meta{font-size:13px;color:var(--mute)}
+.badge{flex:none;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.b1{background:#3a2a07;color:#fcd34d}.b2{background:#3b1410;color:#fca5a5}.b3{background:var(--red);color:#fff}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.figs div{background:var(--card2);border-radius:10px;padding:6px 8px}
+.figs small{display:block;font-size:12px;color:var(--mute);line-height:1.2}
+.figs b{font-size:15px;white-space:nowrap}
+.addr{background:var(--card2);border:1px dashed #2b3a32;border-radius:10px;padding:8px 10px;font-size:14px}
+.addr.has{border:1px solid #1d4d30;background:var(--gdim)}
+.addr small{display:block;font-size:12px;color:var(--mute)}
+.addr form{display:flex;gap:6px;margin-top:4px}
+.addr input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.addr .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.link{background:none;color:var(--green);min-height:36px;padding:0 4px;font-size:14px}
+.last{font-size:13px;color:var(--mute);font-style:italic}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wa{background:var(--green2);color:#fff}.tel,.map{background:var(--chip)}
+.chk{background:var(--chip)}.chk[aria-pressed=true]{background:var(--green);color:#03130a}
+.btn[aria-disabled=true]{opacity:.35;pointer-events:none}
+.more{background:none;color:var(--mute);min-height:36px;font-size:14px;justify-content:flex-start;padding:0}
+.det{display:none;border-top:1px dashed var(--line);padding-top:10px;flex-direction:column;gap:10px}
+.card.open .det{display:flex}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{background:var(--chip);min-height:38px;font-size:13px;font-weight:500}
+.note{display:flex;gap:6px}.note input{flex:1;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+ul.notes{margin:0;padding:0;list-style:none;font-size:14px}
+ul.notes li{padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+ul.notes li span{color:var(--mute);white-space:nowrap}
+h3{font-size:14px;margin:0 0 4px;color:var(--mute);font-weight:600}
+.empty{text-align:center;padding:50px 16px;color:var(--mute)}
+.empty .big{font-size:26px;color:var(--ink);margin-bottom:8px}
+.moreList{display:flex;justify-content:center;padding-bottom:30px}
+.drop{outline:3px dashed var(--green);outline-offset:-10px}
+footer{border-top:1px solid var(--line);padding:16px 0 40px;font-size:14px;color:var(--mute)}
+footer .row2 button{background:var(--chip);min-height:40px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--green);color:#03130a;font-weight:600;padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;z-index:20;display:none}
+.toast.err{background:var(--red);color:#fff}
+dialog{border:1px solid var(--line);border-radius:16px;padding:18px;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}
+dialog .row2 button{background:var(--chip)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stat{padding:8px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>Contratos <span>em atraso</span></h1><div class="sub" id="sub">Nenhuma planilha aberta</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost" id="install" hidden>Instalar app</button>
+        <button class="btn pri" id="open">Abrir planilha</button>
+      </div>
+      <input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="filebar"></div>
+  </div>
+</header>
+
+<div class="tools"><div class="wrap">
+  <input class="search" id="q" type="search" placeholder="Buscar nome, contrato, telefone, endereço ou vendedor" autocomplete="off">
+  <div class="tabs" id="tabs"></div>
+  <div class="row2">
+    <select id="sort" aria-label="Ordenar">
+      <option value="dias">Mais dias de atraso</option>
+      <option value="valor">Maior valor</option>
+      <option value="nome">Nome (A–Z)</option>
+    </select>
+    <select id="vend" aria-label="Vendedor"><option value="">Todos os vendedores</option></select>
+  </div>
+</div></div>
+
+<main class="wrap"><div class="list" id="list"></div><div class="moreList" id="moreList"></div></main>
+
+<footer><div class="wrap">
+  <div id="info"></div>
+  <div class="row2">
+    <button id="tplBtn">Mensagem do WhatsApp</button>
+    <button id="wipe">Apagar dados deste aparelho</button>
+  </div>
+</div></footer>
+
+<dialog id="tplDlg">
+  <h3>Mensagem enviada no WhatsApp</h3>
+  <p class="meta">Use: {nome} {contrato} {dias} {valor}</p>
+  <textarea id="tplTxt"></textarea>
+  <div class="row2"><button class="pri" id="tplSave">Salvar</button><button id="tplReset">Voltar ao padrão</button><button id="tplClose">Cancelar</button></div>
+</dialog>
+<dialog id="wipeDlg">
+  <h3>Apagar endereços, "cobrados" e anotações deste aparelho?</h3>
+  <p class="meta">Isso não pode ser desfeito. Os endereços que já foram gravados na planilha continuam nela.</p>
+  <div class="row2"><button id="wipeYes" style="background:var(--red);color:#fff">Apagar</button><button id="wipeNo">Cancelar</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.mini.min.js"></script>
+<script>
+{
+const KEY='atrasados.v1';
+const TPL='Olá, {nome}! Tudo bem? Aqui é da cobrança. O contrato {contrato} está com {dias} dias de atraso, no valor de {valor}. Consegue regularizar hoje? Fico no aguardo.';
+const QUICK=['Não atendeu','Prometeu pagar hoje','Vai pagar amanhã','Pediu para passar depois','Número errado','Visitei, não estava'];
+const PAGE=60;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const fmtD=iso=>iso?iso.split('-').reverse().join('/'):'—';
+const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const blank=()=>({ref:null,file:null,rows:[],cobrado:{},notas:{},end:{},imports:[],tpl:TPL,pend:false});
+let S=blank();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.rows)S=Object.assign(blank(),s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste navegador.',1)}};
+const ui={tab:'cobrar',q:'',sort:'dias',vend:'',open:new Set(),edit:new Set(),limit:PAGE};
+let handle=null,bytes=null,busy=false,again=false;
+const CAN_FS='showOpenFilePicker' in window&&window.self===window.top;
+
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast'+(err?' err':'');t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',err?7000:4500)}
+
+/* ---------- IndexedDB: guarda o arquivo aberto (atalho do PC ou cópia) ---------- */
+const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('atrasados',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{const tx=r.result.transaction('kv',mode);const st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)});
+const idbGet=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
+const idbSet=(k,v)=>idb('readwrite',s=>s.put(v,k)).catch(()=>null);
+
+/* ---------- leitura da planilha ---------- */
+const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;if(v==null||v==='')return 0;const n=parseFloat(String(v).replace(/[R$\s]/g,'').replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0};
+const str=v=>v==null?'':(typeof v==='number'?String(v):String(v)).trim();
+const DOC=/^\d{2}\.\d{3}\.\d{3}\s+/;
+function findTable(wb){
+  for(const n of wb.SheetNames){const ws=wb.Sheets[n];const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+    const hi=a.slice(0,10).findIndex(r=>r&&r.some(c=>norm(c)==='contrato'));if(hi<0)continue;
+    const head=a[hi].map(norm);const col=(...k)=>{for(const x of k){const i=head.findIndex(h=>h.startsWith(x));if(i>=0)return i}return -1};
+    return {name:n,ws,a,hi,head,col}}
+  return null;
+}
+function parse(wb,fileName){
+  const t=findTable(wb);if(!t)throw new Error('Não achei a coluna "Contrato" na planilha.');
+  const c={nome:t.col('cliente','sacado','nome'),tel:t.col('telefone'),con:t.col('contrato'),vend:t.col('vendedor'),dias:t.col('dias'),valor:t.col('valor'),end:t.col('endereco')};
+  const rows=[];
+  for(const r of t.a.slice(t.hi+1)){if(!r)continue;const k=str(r[c.con]);if(!k)continue;
+    rows.push({c:k,nome:str(r[c.nome]).replace(DOC,'').replace(/\s+/g,' ')||'(sem nome)',doc:(str(r[c.nome]).match(DOC)||[''])[0].trim(),tel:c.tel>=0?str(r[c.tel]):'',
+      vend:c.vend>=0?str(r[c.vend]):'',dias:c.dias>=0?num(r[c.dias]):0,valor:c.valor>=0?num(r[c.valor]):0,fend:c.end>=0?str(r[c.end]):''})}
+  const m=String(fileName||'').match(/(\d{4})-(\d{2})-(\d{2})/);
+  return {rows,ref:m?m[0]:today(),hasCol:c.end>=0};
+}
+
+/* ---------- grava a coluna Endereço no próprio arquivo ---------- */
+function withAddresses(buf){
+  const wb=XLSX.read(buf,{type:'array',cellNF:true,cellStyles:true});
+  const t=findTable(wb);if(!t)throw new Error('Planilha sem coluna "Contrato".');
+  const rng=XLSX.utils.decode_range(t.ws['!ref']);
+  const con=t.col('contrato');let ec=t.col('endereco');
+  const known=t.a.slice(t.hi+1).some(r=>r&&S.end[str(r[con])]);
+  if(ec<0&&!known)return null;               // nenhum endereço ainda: não mexe no arquivo
+  if(ec<0){ec=rng.e.c+1;rng.e.c=ec;t.ws[XLSX.utils.encode_cell({r:t.hi,c:ec})]={t:'s',v:'Endereço'};
+    const cols=t.ws['!cols']||(t.ws['!cols']=[]);cols[ec]={wch:48}}
+  let n=0;
+  t.a.forEach((r,i)=>{if(i<=t.hi||!r)return;const k=str(r[con]);const e=S.end[k];if(!e||!e.v)return;
+    const addr=XLSX.utils.encode_cell({r:i,c:ec});const cur=t.ws[addr];if(cur&&cur.v===e.v)return;t.ws[addr]={t:'s',v:e.v};n++});
+  t.ws['!ref']=XLSX.utils.encode_range(rng);
+  return {out:XLSX.write(wb,{bookType:'xlsx',type:'array',cellStyles:true}),n};
+}
+async function writeBack(){
+  if(busy){again=true;return}busy=true;
+  try{
+    if(handle){
+      if((await handle.queryPermission({mode:'readwrite'}))!=='granted'&&(await handle.requestPermission({mode:'readwrite'}))!=='granted')throw new Error('sem permissão para editar o arquivo');
+      const buf=await (await handle.getFile()).arrayBuffer();
+      const r=withAddresses(buf);
+      if(r){const w=await handle.createWritable();await w.write(r.out);await w.close();bytes=r.out;idbSet('bytes',r.out)}
+      S.pend=false;save();renderFile();if(r)toast('Endereço salvo na planilha '+S.file);
+    }else{S.pend=true;save();renderFile()}
+  }catch(e){S.pend=true;save();renderFile();toast('Não consegui gravar na planilha ('+e.message+'). Se ela estiver aberta no Excel, feche e toque em "Salvar na planilha".',1)}
+  finally{busy=false;if(again){again=false;writeBack()}}
+}
+async function shareOrDownload(){
+  try{
+    const buf=bytes||await idbGet('bytes');if(!buf)throw new Error('abra a planilha de novo');
+    const r=withAddresses(buf);const out=r?r.out:buf;const name=S.file||'planilha.xlsx';
+    if(r){bytes=r.out;idbSet('bytes',r.out)}
+    const f=new File([out],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    S.pend=false;save();renderFile();
+  }catch(e){if(e.name!=='AbortError')toast('Não consegui salvar: '+e.message,1)}
+}
+
+/* ---------- abrir / importar ---------- */
+function applyImport(p,name){
+  const prev=new Set(S.rows.map(r=>r.c));let fromFile=0;
+  if(S.ref!==p.ref){S.cobrado={}}
+  for(const r of p.rows){if(r.fend&&!S.end[r.c]){S.end[r.c]={v:r.fend,t:0};fromFile++}}
+  const saiu=S.rows.length?[...prev].filter(c=>!p.rows.some(r=>r.c===c)).length:0;
+  const novos=S.rows.length?p.rows.filter(r=>!prev.has(r.c)).length:0;
+  S.rows=p.rows.map(({fend,...r})=>r);S.ref=p.ref;S.file=name;S.imports.push({t:Date.now(),file:name});S.imports=S.imports.slice(-8);
+  const conhecidos=p.rows.filter(r=>S.end[r.c]&&S.end[r.c].v!==r.fend).length;
+  S.pend=conhecidos>0;save();
+  let m=`${p.rows.length} contratos carregados.`;if(fromFile)m+=` ${fromFile} endereço(s) vieram da planilha.`;
+  if(saiu)m+=` ${saiu} saíram da lista desde a última.`;if(novos)m+=` ${novos} novo(s).`;
+  ui.limit=PAGE;toast(m);render();
+  return conhecidos;
+}
+async function openFS(){
+  try{
+    const [h]=await showOpenFilePicker({types:[{description:'Planilha Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}],multiple:false});
+    const perm=await h.requestPermission({mode:'readwrite'});
+    const f=await h.getFile();const buf=await f.arrayBuffer();
+    handle=perm==='granted'?h:null;bytes=buf;idbSet('handle',h);idbSet('bytes',buf);
+    const k=applyImport(parse(XLSX.read(buf,{type:'array'}),f.name),f.name);
+    if(!handle)toast('Sem permissão de edição: os endereços não serão gravados no arquivo.',1);
+    else if(k)writeBack();
+  }catch(e){if(e.name!=='AbortError')toast('Erro ao abrir: '+e.message,1)}
+}
+async function importFile(f){
+  if(!f)return;if(typeof XLSX==='undefined'){toast('O leitor de planilhas não carregou. Conecte à internet uma vez e recarregue.',1);return}
+  try{const buf=await f.arrayBuffer();handle=null;bytes=buf;idbSet('handle',null);idbSet('bytes',buf);applyImport(parse(XLSX.read(buf,{type:'array'}),f.name),f.name)}
+  catch(e){toast('Erro ao ler a planilha: '+e.message,1)}
+}
+async function reconnect(){
+  const h=await idbGet('handle');if(!h){openFS();return}
+  try{if(await h.requestPermission({mode:'readwrite'})==='granted'){handle=h;bytes=await (await h.getFile()).arrayBuffer();renderFile();if(S.pend)writeBack()}}catch(e){toast('Não achei o arquivo. Abra a planilha de novo.',1)}
+}
+
+/* ---------- regras ---------- */
+const lvl=d=>d>=60?3:d>=30?2:1;
+const phone=t=>{let d=String(t).replace(/\D/g,'');if(d.startsWith('55')&&d.length>=12)d=d.slice(2);if(d.length===10&&/[6-9]/.test(d[2]))d=d.slice(0,2)+'9'+d.slice(2);return d.length===11?'55'+d:''};
+const addr=c=>S.end[c]&&S.end[c].v||'';
+const lastNote=c=>{const n=S.notas[c];return n&&n.length?n[n.length-1]:null};
+function msg(r){const v={nome:r.nome.split(' ')[0],contrato:r.c,dias:r.dias,valor:brl(r.valor)};return (S.tpl||TPL).replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
+const inTab=(r,t)=>t==='todos'||(t==='cobrar'&&!S.cobrado[r.c])||(t==='feitos'&&S.cobrado[r.c])||(t==='sem'&&!addr(r.c));
+function filtered(){
+  const q=norm(ui.q),qd=ui.q.replace(/\D/g,'');
+  const a=S.rows.filter(r=>{if(!inTab(r,ui.tab))return false;if(ui.vend&&r.vend!==ui.vend)return false;
+    if(q){const hay=norm([r.nome,r.c,r.vend,addr(r.c),r.doc].join(' '));if(!hay.includes(q)&&!(qd.length>=4&&r.tel.replace(/\D/g,'').includes(qd)))return false}return true});
+  const by={dias:(x,y)=>y.dias-x.dias||y.valor-x.valor,valor:(x,y)=>y.valor-x.valor,nome:(x,y)=>x.nome.localeCompare(y.nome,'pt')}[ui.sort];
+  return a.sort(by);
+}
+
+/* ---------- tela ---------- */
+function renderFile(){
+  const fb=$('filebar');if(!S.file){fb.innerHTML='';return}
+  const nEnd=S.rows.filter(r=>addr(r.c)).length;
+  if(handle&&!S.pend){fb.innerHTML=`<div class="filebar"><span>Planilha <b>${esc(S.file)}</b> · os endereços são gravados nela automaticamente</span></div>`;return}
+  if(!S.pend){fb.innerHTML=`<div class="filebar"><span>Planilha <b>${esc(S.file)}</b>${nEnd?' · endereços já estão no arquivo':''}</span>${CAN_FS?'<button class="btn ghost" data-f="reconnect">Gravar direto no arquivo</button>':''}</div>`;return}
+  fb.innerHTML=`<div class="filebar warn"><span>Há endereços que <b>ainda não estão</b> na planilha ${esc(S.file)}</span>
+    ${handle?'<button class="btn pri" data-f="write">Salvar na planilha</button>':CAN_FS?'<button class="btn pri" data-f="reconnect">Salvar na planilha</button>':'<button class="btn pri" data-f="share">Salvar / enviar planilha</button>'}</div>`;
+}
+function render(){
+  const R=S.rows,feitos=R.filter(r=>S.cobrado[r.c]).length,comEnd=R.filter(r=>addr(r.c)).length;
+  const li=S.imports[S.imports.length-1];
+  $('sub').textContent=S.file?`${R.length} contratos · planilha de ${fmtD(S.ref)} · aberta às ${hhmm(li.t)}`:'Nenhuma planilha aberta';
+  $('stats').innerHTML=R.length?`
+    <div class="stat"><b>${R.length}</b><span>contratos</span></div>
+    <div class="stat"><b>${esc(brl(R.reduce((s,r)=>s+r.valor,0)))}</b><span>valor total</span></div>
+    <div class="stat"><b>${feitos}/${R.length}</b><span>cobrados hoje</span><div class="bar"><i style="width:${R.length?feitos/R.length*100:0}%"></i></div></div>
+    <div class="stat"><b>${comEnd}/${R.length}</b><span>com endereço</span><div class="bar"><i style="width:${R.length?comEnd/R.length*100:0}%"></i></div></div>`:'';
+  const cnt=t=>R.filter(r=>inTab(r,t)).length;
+  $('tabs').innerHTML=[['cobrar','A cobrar'],['feitos','Cobrados hoje'],['sem','Sem endereço'],['todos','Todos']]
+    .map(([k,l])=>`<button data-tab="${k}" aria-pressed="${ui.tab===k}">${l} <em>${cnt(k)}</em></button>`).join('');
+  const vs=[...new Set(R.map(r=>r.vend).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt'));
+  if(ui.vend&&!vs.includes(ui.vend))ui.vend='';
+  $('vend').innerHTML='<option value="">Todos os vendedores</option>'+vs.map(v=>`<option${v===ui.vend?' selected':''}>${esc(v)}</option>`).join('');
+  const list=filtered(),shown=list.slice(0,ui.limit);
+  $('list').innerHTML=!R.length?`<div class="empty"><div class="big">Abra a planilha de atrasados</div>Toque em <b>Abrir planilha</b> e escolha o .xlsx.${CAN_FS?' No PC, o app grava os endereços direto nesse arquivo.':''}<br><br>Os dados ficam só neste aparelho.</div>`
+    :!list.length?`<div class="empty"><div class="big">Ninguém aqui</div>Nenhum contrato com esses filtros.</div>`:shown.map(card).join('');
+  $('moreList').innerHTML=list.length>shown.length?`<button class="btn ghost" id="more">Mostrar mais (${list.length-shown.length})</button>`:'';
+  $('info').textContent=S.imports.length?`Últimas aberturas: ${S.imports.map(i=>hhmm(i.t)).join(', ')} · ${S.file}`:'';
+  renderFile();
+}
+function card(r){
+  const c=esc(r.c),done=!!S.cobrado[r.c],ph=phone(r.tel),ln=lastNote(r.c),open=ui.open.has(r.c),a=addr(r.c),editing=ui.edit.has(r.c)||!a;
+  return `<article class="card${done?' done':''}${open?' open':''}" data-c="${c}">
+  <div class="h"><div><h2>${esc(r.nome)}</h2><div class="meta">Contrato ${c}${r.vend?' · '+esc(r.vend):''}</div></div><span class="badge b${lvl(r.dias)}">${r.dias} dias</span></div>
+  <div class="figs">
+    <div><small>Valor</small><b>${esc(brl(r.valor))}</b></div>
+    <div><small>Dias em atraso</small><b>${r.dias}</b></div>
+    <div><small>Telefone</small><b>${esc(r.tel)||'—'}</b></div>
+  </div>
+  <div class="addr${a?' has':''}">${editing
+    ?`<small>${a?'Editar endereço':'Endereço'}</small><form data-act="end"><input name="e" value="${esc(a)}" placeholder="Rua, número, bairro" aria-label="Endereço de ${esc(r.nome)}" autocomplete="off"><button class="btn pri">Salvar</button></form>${a?'<button class="link" data-act="cancel">Cancelar</button>':''}`
+    :`<div class="row"><div><small>Endereço</small>${esc(a)}</div><button class="link" data-act="editEnd">Editar</button></div>`}</div>
+  ${ln?`<div class="last">${esc(hhmm(ln.t))}: ${esc(ln.x)}</div>`:''}
+  <div class="acts">
+    <a class="btn wa" ${ph?`href="https://wa.me/${ph}?text=${encodeURIComponent(msg(r))}" target="_blank" rel="noopener"`:'aria-disabled="true"'}>WhatsApp</a>
+    <a class="btn tel" ${ph?`href="tel:+${ph}"`:'aria-disabled="true"'}>Ligar</a>
+    <a class="btn map" ${a?`href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}" target="_blank" rel="noopener"`:'aria-disabled="true"'}>Mapa</a>
+    <button class="chk" data-act="cob" aria-pressed="${done}">${done?'Cobrado ✓':'Cobrado'}</button>
+  </div>
+  <button class="more" data-act="more">${open?'Fechar anotações ▲':'Anotações ▼'}</button>
+  <div class="det">
+    <div class="quick">${QUICK.map(q=>`<button data-act="q" data-x="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form class="note" data-act="note"><input name="x" placeholder="Escrever anotação" aria-label="Anotação"><button class="btn pri">Salvar</button></form>
+    ${(S.notas[r.c]||[]).length?`<div><h3>Anotações</h3><ul class="notes">${S.notas[r.c].map((n,i)=>({n,i})).reverse().map(({n,i})=>`<li>${esc(n.x)}<span>${esc(new Date(n.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))} <button class="more" style="min-height:0" data-act="del" data-i="${i}" aria-label="Apagar anotação">✕</button></span></li>`).join('')}</ul></div>`:''}
+  </div></article>`;
+}
+
+/* ---------- eventos ---------- */
+const addNote=(c,x)=>{x=x.trim();if(!x)return;(S.notas[c]=S.notas[c]||[]).push({t:Date.now(),x});S.cobrado[c]=S.cobrado[c]||Date.now();save();render()};
+function setEnd(c,v){
+  v=v.trim().replace(/\s+/g,' ');const old=addr(c);if(v===old){ui.edit.delete(c);render();return}
+  if(v)S.end[c]={v,t:Date.now()};else delete S.end[c];
+  ui.edit.delete(c);save();render();writeBack();
+}
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='FORM')return;const c=b.closest('.card').dataset.c;const a=b.dataset.act;
+  if(a==='cob'){if(S.cobrado[c])delete S.cobrado[c];else S.cobrado[c]=Date.now();save();render()}
+  else if(a==='more'){ui.open.has(c)?ui.open.delete(c):ui.open.add(c);render()}
+  else if(a==='editEnd'){ui.edit.add(c);render();const i=document.querySelector(`.card[data-c="${CSS.escape(c)}"] input[name=e]`);if(i)i.focus()}
+  else if(a==='cancel'){ui.edit.delete(c);render()}
+  else if(a==='q')addNote(c,b.dataset.x);
+  else if(a==='del'){S.notas[c].splice(+b.dataset.i,1);save();render()}
+});
+$('list').addEventListener('submit',e=>{e.preventDefault();const f=e.target,c=f.closest('.card').dataset.c;
+  if(f.dataset.act==='end')setEnd(c,f.e.value);else addNote(c,f.x.value)});
+$('moreList').addEventListener('click',e=>{if(e.target.id==='more'){ui.limit+=PAGE;render()}});
+$('filebar').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;
+  if(f==='write')writeBack();else if(f==='share')shareOrDownload();else if(f==='reconnect')reconnect()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;ui.limit=PAGE;render()}});
+$('q').addEventListener('input',e=>{ui.q=e.target.value;ui.limit=PAGE;if(ui.q&&ui.tab!=='todos')ui.tab='todos';render()});
+$('sort').addEventListener('change',e=>{ui.sort=e.target.value;render()});
+$('vend').addEventListener('change',e=>{ui.vend=e.target.value;ui.limit=PAGE;render()});
+$('open').addEventListener('click',()=>{if(typeof XLSX==='undefined'){toast('O leitor de planilhas não carregou. Conecte à internet uma vez e recarregue.',1);return}CAN_FS?openFS():$('file').click()});
+$('file').addEventListener('change',e=>{importFile(e.target.files[0]);e.target.value=''});
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
+addEventListener('drop',async e=>{e.preventDefault();document.body.classList.remove('drop');
+  const it=e.dataTransfer.items&&e.dataTransfer.items[0];
+  if(CAN_FS&&it&&it.getAsFileSystemHandle){const h=await it.getAsFileSystemHandle();if(h&&h.kind==='file'){
+    try{const perm=await h.requestPermission({mode:'readwrite'});const f=await h.getFile();const buf=await f.arrayBuffer();handle=perm==='granted'?h:null;bytes=buf;idbSet('handle',h);idbSet('bytes',buf);
+      if(applyImport(parse(XLSX.read(buf,{type:'array'}),f.name),f.name)&&handle)writeBack()}catch(er){toast('Erro ao abrir: '+er.message,1)}return}}
+  importFile(e.dataTransfer.files[0])});
+$('tplBtn').addEventListener('click',()=>{$('tplTxt').value=S.tpl||TPL;$('tplDlg').showModal()});
+$('tplSave').addEventListener('click',()=>{S.tpl=$('tplTxt').value.trim()||TPL;save();$('tplDlg').close();render();toast('Mensagem salva.')});
+$('tplReset').addEventListener('click',()=>{$('tplTxt').value=TPL});
+$('tplClose').addEventListener('click',()=>$('tplDlg').close());
+$('wipe').addEventListener('click',()=>$('wipeDlg').showModal());
+$('wipeNo').addEventListener('click',()=>$('wipeDlg').close());
+$('wipeYes').addEventListener('click',()=>{S=blank();handle=null;bytes=null;try{localStorage.removeItem(KEY)}catch(e){}idbSet('handle',null);idbSet('bytes',null);$('wipeDlg').close();render();toast('Dados apagados deste aparelho.')});
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;$('install').hidden=true});
+addEventListener('appinstalled',()=>{$('install').hidden=true;toast('App instalado!')});
+render();
+idbGet('bytes').then(b=>{if(b&&!bytes)bytes=b});
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+window.__app={parse,applyImport,withAddresses,setEnd,shareOrDownload,setHandle:h=>{handle=h},writeBack,get S(){return S},setBytes:b=>{bytes=b}};
+}
+</script>
+</body>
+</html>
